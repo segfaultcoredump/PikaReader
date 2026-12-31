@@ -11,6 +11,7 @@ This allows for remote and offline readers for on-course splits or remote starti
 
 ## Current Features
 * Web based status and control (start/stop reading, trigger).
+* Web based Settings page for the basic configuration (readers, timezone, chip format, PikaRelay, etc.) and for managing the stored reads.
 * Reader profiles (Start Mats, Start Panels, Finish Mats, Finish Panels, Split Side Panels) that set up every reader for the job, switchable from the web UI or the api.
 * Support for Impinj Speedway R420 (via the Octane 6.x SDK)
 * EXPERIMENTAL support for the R220 and R700/R720 readers (via the Octane 6.x SDK), with optional LLRP over TLS.
@@ -27,13 +28,13 @@ This allows for remote and offline readers for on-course splits or remote starti
 * Support for a "trigger" that can be used to drop a special "0" chip read to use to mark the start of a race. 
 * Sending reads and status to a [PikaRelay](#pikarelay) server, which can also send the unit commands (start, rewind, change profile), for readers with no direct network path to the timing application.
 
-## Additional Notes
+## Companion Applications
 * Use the [PikaDownloader](https://github.com/PikaTimer/PikaDownloader/) app to download data from the reader to a local text file.
+* Use [PikaRelay](https://github.com/PikaTimer/PikaRelay), a small web relay, to collect reads from readers with no direct network path to the timing application. See [PikaRelay](#pikarelay) below for how to set it up.
 * See the [PikaReader4Pi](https://github.com/PikaTimer/PikaReader4Pi) project for an example of building a small standalone reader.
 
 ## Planned 
 * Integration with PikaTimer application 
-* Web Based configuration tool
 
 ## Screen Snapshots
 

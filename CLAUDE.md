@@ -49,5 +49,5 @@ PikaReader is a Java 21 / Maven app (v1.0Beta1, GPL-3.0) that runs on a small SB
 ## Gotchas
 
 - A "trigger" is a special read with chip/reader/antenna all 0.
-- JSON uses `org.json` throughout; a Jackson migration is listed in `TODO.md`.
+- JSON uses `org.json` throughout. Jackson isn't on the classpath, so pass Javalin's `ctx.json()` a `String` (e.g. `JSONObject.toString()`), never an object.
 - `com.impinj:octane-sdk:6.0.0.0` must be resolvable by Maven to build. It's the SDK's jar-with-dependencies (also the source of the LTK, MINA, JSch and slf4j-api classes), installed locally with `mvn install:install-file -Dfile=OctaneSDKJava-6.0.0.0-jar-with-dependencies.jar -DgroupId=com.impinj -DartifactId=octane-sdk -Dversion=6.0.0.0 -Dpackaging=jar -DgeneratePom=true` (don't use the SDK's own pom: its `libltkjava` dependency isn't resolvable).
