@@ -23,7 +23,7 @@ This allows for remote and offline readers for on-course splits or remote starti
 * Per-profile read filters to reduce the number of tag reads transmitted to the timing application.
 * Debug log available via built in http server.
 * Antenna Status Display via web UI.
-* Support for both Decimal and Hex encoded tags.
+* Support for both Decimal and Hex encoded tags. See [Chip Format](#chip-format).
 * Support for a "trigger" that can be used to drop a special "0" chip read to use to mark the start of a race. 
 * Sending reads and status to a [PikaRelay](#pikarelay) server, which can also send the unit commands (start, rewind, change profile), for readers with no direct network path to the timing application.
 
@@ -107,6 +107,23 @@ The remote settings take effect right away, even while reading. The `UnitID` is 
 - Commands from the relay: `start` (start reading), `rewind` (upload all the stored reads in the range, including any sent before; the relay skips the ones it has), `setProfile` (only while stopped), and `forceSetProfile` (stops the readers, changes the profile, and starts them again if they were reading). There is no remote stop.
 - The Settings page and the `remote` part of `/status` show whether the relay is connected, how many reads are waiting, and the last error.
 
+## Chip Format
+Each tag stores its chip number in a field called the EPC. The EPC is written in hex (base 16: digits 0-9 plus A-F), not the everyday decimal (base 10) numbers. Tag encoders put a chip number into the EPC in one of two ways, and PikaReader must undo whatever the encoder did, or the numbers come out wrong. For chip number 1234:
+
+| What the encoder did | EPC | `Decimal` reports | `Hex` reports |
+| --- | --- | --- | --- |
+| Converted the number to hex first | `04D2` | **1234** (right) | 4D2 (wrong) |
+| Copied the digits straight in | `1234` | 4660 (wrong) | **1234** (right) |
+
+- **Decimal** (the default) converts the EPC from hex back to a decimal number. Pick it if the encoder converted the number to hex.
+- **Hex** uses the EPC digits as they are. Pick it if the encoder copied the digits straight in.
+
+Leading zeros are dropped either way.
+
+**Not sure?** Read a tag and compare the chip number in the timing application (or `lastChipRead` in `/status`) with the one printed on the tag. Use a chip number of 10 or higher, because 1 to 9 look the same in both formats. If the numbers don't match, switch to the other format.
+
+Set it with Chip Format on the Settings page, or `ChipFormat` in the config file. The change takes effect when PikaReader restarts. Check it before race day: reads that are already stored keep the chip number they were saved with, even in a rewind. (The `epc` of each read is stored as well, so the right number can still be worked out.)
+
 ## Reader Profiles
 A profile optimizes the reader configuration for a particular situation (start, finish, side panels, etc).  Pick one from the Reader Profile list in the web UI (you'll be asked to confirm) or with `PUT /profile/<profile>`. The profile can only be changed while the readers are stopped. The choice is saved in `.PikaReaderState.toml` (next to the config file), so it is kept across restarts.
 
@@ -149,7 +166,7 @@ A new log file is started each time PikaReader runs, and the logs from the last 
 ## Notice!
 The first time the app is run, it will automatically create a basic config file. 
 Set it up on the web UI's Settings page (`http://<pikareader>:8080/settings/`), or quit PikaReader and edit the `~/.PikaReader.toml` file (use `-DCONFIG=/path/to/file.toml` to keep it somewhere else). 
-The Settings page covers the basics: the Unit ID, timezone, chip format, web port, region, gating style, Finish Mats gating, and the readers (add or remove readers and set each one's type, IP address, power level, and clock: Local or NTP). It can only save while the readers are stopped, and the changes take effect when PikaReader is restarted. A timezone other than AUTO replaces the computer's timezone for PikaReader only (read times and log times); the computer's own setting is not changed. Everything else (TLS, reader ports, antenna config, profile overrides, ...) is edited in the file, and the Settings page leaves it as it is. 
+The Settings page covers the basics: the Unit ID, timezone, [chip format](#chip-format), web port, region, gating style, Finish Mats gating, and the readers (add or remove readers and set each one's type, IP address, power level, and clock: Local or NTP). It can only save while the readers are stopped, and the changes take effect when PikaReader is restarted. A timezone other than AUTO replaces the computer's timezone for PikaReader only (read times and log times); the computer's own setting is not changed. Everything else (TLS, reader ports, antenna config, profile overrides, ...) is edited in the file, and the Settings page leaves it as it is. 
 The file is [TOML](https://toml.io), and each setting has a comment explaining it. PikaReader only writes to it to fill in a missing setting, such as the `UnitID` (the computer's hostname without `.local`, e.g. `pr4-01`) on the first run; comments on the lines above a setting are kept when it does. 
 The settings that change while PikaReader runs (the reader profile, and whether the readers are reading) are kept in a separate small file, `.PikaReaderState.toml`, in the same folder as the config file. Units are often powered off without a shutdown, so this keeps the config from being rewritten on every start and stop. If the state file is ever damaged, PikaReader logs an error and starts on the default profile, not reading. 
 If the file has a mistake in it, PikaReader logs the error and the line number, and exits. 
